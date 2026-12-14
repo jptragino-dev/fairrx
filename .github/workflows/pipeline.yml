@@ -1,0 +1,32 @@
+name: pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      dias:
+        description: "Janela de compras em dias"
+        default: "180"
+  schedule:
+    - cron: "17 9 12 * *" # todo dia 12, depois da publicação mensal da CMED
+  push:
+    branches: [main]
+    paths: [".github/workflows/pipeline.yml"]
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e .
+      - name: Extrair dados
+        run: fairrx extrair --dias "${{ inputs.dias || '180' }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dados-brutos
+          path: data/raw
+          retention-days: 30

@@ -1,0 +1,41 @@
+# Medicamentos monitorados.
+#
+# Cada nome é procurado entre os PDMs (Padrões Descritivos de Material) da classe 6505
+# "DROGAS E MEDICAMENTOS" do catálogo CATMAT. O nome precisa ser igual ao nomePdm
+# (sem diferença de acento ou maiúscula).
+#
+# A lista começa com medicamentos de uso amplo do SUS (boa parte está na RENAME),
+# o que garante muitas compras para comparar. Para monitorar outro medicamento,
+# basta acrescentar o nome aqui.
+medicamentos:
+  - DIPIRONA SÓDICA
+  - PARACETAMOL
+  - IBUPROFENO
+  - AMOXICILINA
+  - AZITROMICINA
+  - CEFALEXINA
+  - CIPROFLOXACINO
+  - LOSARTANA POTÁSSICA
+  - ENALAPRIL MALEATO
+  - CAPTOPRIL
+  - ANLODIPINO BESILATO
+  - HIDROCLOROTIAZIDA
+  - ATENOLOL
+  - FUROSEMIDA
+  - METFORMINA CLORIDRATO
+  - GLIBENCLAMIDA
+  - SINVASTATINA
+  - OMEPRAZOL
+  - LEVOTIROXINA SÓDICA
+  - PREDNISONA
+  - DEXAMETASONA
+  - CARBAMAZEPINA
+  - FLUOXETINA CLORIDRATO
+  - SERTRALINA
+  - CLONAZEPAM
+  - RISPERIDONA
+  - METOCLOPRAMIDA
+  - ONDANSETRONA
+  - TRAMADOL CLORIDRATO
+  - CEFTRIAXONA SÓDICA
+  - ENOXAPARINA SODICA

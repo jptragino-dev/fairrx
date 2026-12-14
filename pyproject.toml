@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fairrx"
+version = "0.1.0"
+description = "Detector de possível sobrepreço em compras públicas de medicamentos (Compras.gov.br x teto CMED)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "requests>=2.31",
+    "pandas>=2.2",
+    "openpyxl>=3.1",
+    "SQLAlchemy>=2.0",
+    "psycopg[binary]>=3.1",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5"]
+dashboard = ["streamlit>=1.35"]
+
+[project.scripts]
+fairrx = "fairrx.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["integration: precisa de internet (APIs do governo)"]
+addopts = "-m 'not integration'"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
