@@ -1,0 +1,44 @@
+name: site
+
+# Publica o site (pasta site/ + resultados/dados.json) no GitHub Pages.
+# Roda quando o site muda, quando o pipeline mensal termina ou manualmente.
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "resultados/dados.json", ".github/workflows/site.yml"]
+  workflow_run:
+    workflows: [pipeline]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main # depois do pipeline, pega o commit com os dados novos
+      - name: Montar o site
+        run: |
+          mkdir -p _site
+          cp site/index.html _site/
+          cp resultados/dados.json _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

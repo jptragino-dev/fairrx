@@ -11,7 +11,7 @@ O FairRx cruza o que prefeituras, estados e órgãos federais **pagaram** por me
 PMVG da CMED/Anvisa). Ele também compara cada compra com o que **outros órgãos pagaram pelo
 mesmo produto**. O pipeline roda sozinho todo mês e publica os resultados neste repositório.
 
-📄 **[Ver o relatório mais recente](resultados/RELATORIO.md)**
+🌐 **[Site do projeto](https://jptragino-dev.github.io/fairrx/)** · 📄 **[Relatório mais recente](resultados/RELATORIO.md)**
 
 ---
 
@@ -144,6 +144,7 @@ src/fairrx/
 ├── pipeline.py     # orquestra a análise
 └── cli.py          # comando `fairrx`
 app/painel.py       # painel Streamlit
+site/index.html     # site público (GitHub Pages), lê resultados/dados.json
 resultados/         # atualizado todo mês pelo GitHub Actions
 ```
 

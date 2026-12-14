@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import json
 import logging
+from datetime import date
 from pathlib import Path
 
 import pandas as pd
 
-from fairrx import relatorio
+from fairrx import relatorio, site
 from fairrx.transform import analise, cmed
 
 log = logging.getLogger(__name__)
@@ -47,8 +48,13 @@ def analisar(raw: Path, out: Path, dias: int | None = None) -> dict:
     analise.ranking(resultado, ["niFornecedor", "nomeFornecedor"]).to_csv(out / "ranking_fornecedores.csv", index=False)
 
     numeros = analise.resumo(resultado)
+    numeros["gerado_em"] = date.today().isoformat()
+    numeros["janela_dias"] = dias
     numeros["origem_cmed"] = lista["arquivo_origem"].iloc[0] if "arquivo_origem" in lista and len(lista) else None
     (out / "resumo.json").write_text(json.dumps(numeros, ensure_ascii=False, indent=2), encoding="utf-8")
+    (out / "dados.json").write_text(
+        json.dumps(site.gerar(resultado, orgaos, numeros), ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
+    )
     (out / "RELATORIO.md").write_text(relatorio.gerar(numeros, indicios, orgaos, dias), encoding="utf-8")
     log.info("Análise: %s", numeros)
     return numeros

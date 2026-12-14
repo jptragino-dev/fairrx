@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FairRx: quanto o governo paga por um remédio?</title>
+<meta name="description" content="FairRx compara compras públicas de medicamentos com o preço máximo da CMED/Anvisa e com o que outros órgãos pagaram.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --papel:#F5F7FA; --tinta:#172033; --cinza:#5B6475; --linha:#DCE1E8;
+    --azul:#1F4FD1; --azul-claro:#C9D6F7; --vermelho:#C8102E; --ambar:#B45309;
+  }
+  *{box-sizing:border-box;margin:0}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+  body{background:var(--papel);color:var(--tinta);font:400 18px/1.6 "Public Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+  a{color:var(--azul);text-underline-offset:3px}
+  :focus-visible{outline:3px solid var(--azul);outline-offset:3px;border-radius:4px}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 28px}
+  header.top{display:flex;justify-content:space-between;align-items:center;padding:22px 0;font-size:16px}
+  .marca{font-weight:800;letter-spacing:-.01em;font-size:20px;color:var(--tinta);text-decoration:none}
+  .marca span{color:var(--vermelho)}
+  nav a{margin-left:22px;color:var(--cinza);text-decoration:none}
+  nav a:hover{color:var(--tinta)}
+
+  .hero{padding:56px 0 24px}
+  h1{font-weight:800;font-size:clamp(40px,6.4vw,76px);line-height:1.02;letter-spacing:-.035em;max-width:14ch}
+  .lead{font-size:21px;color:var(--cinza);max-width:60ch;margin-top:22px}
+
+  .regua{margin-top:44px;background:#fff;border:1px solid var(--linha);border-radius:14px;padding:28px 30px 24px}
+  .regua-topo{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+  .regua label{font-weight:600;font-size:16px}
+  select,input[type=search]{font:inherit;font-size:16px;color:var(--tinta);background:#fff;border:1px solid var(--linha);border-radius:8px;padding:9px 12px;min-height:44px}
+  #remedio{min-width:min(100%,420px)}
+  .frase{font-size:22px;line-height:1.45;margin:26px 0 8px;max-width:62ch}
+  .frase b{font-weight:800}
+  .frase .r{color:var(--vermelho)}
+  svg{display:block;width:100%;height:auto;overflow:visible}
+  .eixo text{fill:var(--cinza);font-size:13px}
+  .legenda{display:flex;flex-wrap:wrap;gap:20px;font-size:14px;color:var(--cinza);margin-top:10px}
+  .legenda i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:7px;vertical-align:middle}
+  .nota{font-size:14px;color:var(--cinza);margin-top:14px}
+
+  section{padding:72px 0 8px}
+  h2{font-weight:800;font-size:clamp(28px,3.6vw,40px);letter-spacing:-.025em;line-height:1.1;max-width:24ch}
+  .resumo{font-size:clamp(22px,2.6vw,30px);line-height:1.4;max-width:34ch;margin-top:22px;font-weight:500}
+  .resumo strong{font-weight:800}
+  .resumo .r{color:var(--vermelho)} .resumo .a{color:var(--ambar)}
+  .aviso{border-left:4px solid var(--vermelho);padding:6px 0 6px 18px;margin-top:28px;max-width:66ch;color:var(--cinza);font-size:17px}
+  .aviso b{color:var(--tinta)}
+
+  .filtros{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 14px}
+  .filtros input{flex:1 1 260px}
+  .tabela{overflow-x:auto;border:1px solid var(--linha);border-radius:12px;background:#fff}
+  table{border-collapse:collapse;width:100%;font-size:15px;min-width:820px}
+  th{font-weight:600;text-align:left;color:var(--cinza);padding:12px 14px;border-bottom:1px solid var(--linha);white-space:nowrap}
+  td{padding:12px 14px;border-bottom:1px solid #EDF0F4;vertical-align:top}
+  tr:last-child td{border-bottom:0}
+  td.num,th.num{text-align:right;white-space:nowrap}
+  .tipo{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap}
+  .tipo.teto{background:#FCE7EA;color:var(--vermelho)}
+  .tipo.mercado{background:#FDF1E3;color:var(--ambar)}
+  .sub{display:block;color:var(--cinza);font-size:13px}
+  .contagem{font-size:15px;color:var(--cinza);margin-top:12px}
+  button.mais{font:inherit;font-size:16px;margin-top:14px;background:var(--tinta);color:#fff;border:0;border-radius:8px;padding:11px 18px;cursor:pointer;min-height:44px}
+
+  ol.passos{list-style:none;padding:0;margin-top:30px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:28px;counter-reset:p}
+  ol.passos li{counter-increment:p;border-top:2px solid var(--tinta);padding-top:14px}
+  ol.passos li::before{content:counter(p);font-weight:800;font-size:28px;display:block;line-height:1;margin-bottom:10px}
+  ol.passos h3{font-size:19px;font-weight:600;margin-bottom:6px}
+  ol.passos p{color:var(--cinza);font-size:16px}
+
+  ul.limites{margin-top:22px;padding-left:20px;max-width:70ch;color:var(--cinza)}
+  ul.limites li{margin-bottom:10px}
+  ul.limites b{color:var(--tinta)}
+
+  footer{margin-top:80px;padding:32px 0 48px;border-top:1px solid var(--linha);font-size:15px;color:var(--cinza);display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
+  footer b{color:var(--tinta)}
+  @media (max-width:640px){
+    body{font-size:17px} .wrap{padding:0 18px} nav{display:none}
+    .regua{padding:20px 16px} .frase{font-size:19px} .hero{padding-top:28px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="marca" href="#">Fair<span>Rx</span></a>
+    <nav aria-label="Seções">
+      <a href="#indicios">Indícios</a><a href="#como">Como funciona</a><a href="https://github.com/jptragino-dev/fairrx">Código</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="hero">
+      <h1>Quanto o governo paga por um remédio?</h1>
+      <p class="lead">O FairRx compara cada compra pública de medicamento com o preço máximo permitido por lei (tabela CMED/Anvisa) e com o que outros órgãos pagaram pelo mesmo produto.</p>
+
+      <div class="regua" aria-live="polite">
+        <div class="regua-topo">
+          <label for="remedio">Escolha um medicamento</label>
+          <select id="remedio"></select>
+        </div>
+        <p class="frase" id="frase">Carregando dados…</p>
+        <svg id="grafico" viewBox="0 0 960 150" role="img" aria-labelledby="frase"></svg>
+        <div class="legenda">
+          <span><i style="background:var(--azul-claro)"></i>metade das compras</span>
+          <span><i style="background:var(--azul);width:4px"></i>preço mais comum (mediana)</span>
+          <span><i style="background:var(--vermelho);border-radius:50%;width:10px"></i>compra com indício</span>
+          <span><i style="background:var(--tinta);width:3px"></i>preço máximo legal</span>
+        </div>
+        <p class="nota">Preço por unidade (comprimido ou ampola), em escala logarítmica para caber o teto na mesma régua.</p>
+      </div>
+    </div>
+
+    <section aria-labelledby="t-resumo">
+      <h2 id="t-resumo">O que os dados mostraram</h2>
+      <p class="resumo" id="resumo"></p>
+      <p class="aviso"><b>São indícios, não acusações.</b> Antes de qualquer conclusão, é preciso conferir o processo de compra: a unidade pode ter sido cadastrada errada, o item pode ter alguma característica especial ou a comparação com a tabela pode não ser exata.</p>
+    </section>
+
+    <section id="indicios" aria-labelledby="t-ind">
+      <h2 id="t-ind">Compras com indício</h2>
+      <div class="filtros">
+        <input type="search" id="busca" placeholder="Buscar órgão, fornecedor ou remédio" aria-label="Buscar órgão, fornecedor ou remédio">
+        <select id="f-uf" aria-label="Filtrar por estado"><option value="">Todos os estados</option></select>
+        <select id="f-tipo" aria-label="Filtrar por tipo de indício">
+          <option value="">Todos os indícios</option>
+          <option value="ACIMA_DO_TETO">Acima do preço máximo legal</option>
+          <option value="ACIMA_DO_MERCADO">3x ou mais acima do mercado</option>
+        </select>
+      </div>
+      <div class="tabela">
+        <table>
+          <thead><tr>
+            <th>Órgão</th><th>Remédio</th><th class="num">Pago</th><th class="num">Mediana</th>
+            <th class="num">Quantidade</th><th class="num">Diferença estimada</th><th>Indício</th>
+          </tr></thead>
+          <tbody id="linhas"></tbody>
+        </table>
+      </div>
+      <p class="contagem" id="contagem"></p>
+      <button class="mais" id="mais" hidden>Mostrar mais 25</button>
+    </section>
+
+    <section id="como" aria-labelledby="t-como">
+      <h2 id="t-como">Como funciona</h2>
+      <ol class="passos">
+        <li><h3>Coleta</h3><p>Todo mês, baixa a tabela de preços máximos da CMED e as compras de 31 remédios no Compras.gov.br.</p></li>
+        <li><h3>Tradução</h3><p>Converte as duas fontes para a mesma língua: princípio ativo, dose, forma e quantas unidades há em cada caixa.</p></li>
+        <li><h3>Comparação</h3><p>Calcula o preço máximo por comprimido ou ampola e a mediana paga pelos outros órgãos.</p></li>
+        <li><h3>Publicação</h3><p>Marca as compras fora do padrão, separa erros de cadastro e atualiza este site.</p></li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="t-lim">
+      <h2 id="t-lim">O que fica de fora</h2>
+      <ul class="limites">
+        <li><b>Associações de remédios, xaropes, pomadas e fórmulas manipuladas</b> ainda não são comparados.</li>
+        <li><b>Preços 10 vezes acima do normal</b> são tratados como prováveis erros de cadastro (preço da caixa lançado como unidade) e não entram como indício.</li>
+        <li><b>A comparação com o mercado não considera o tamanho da compra.</b> Quem compra pouco costuma pagar mais caro.</li>
+        <li><b>Só entram compras registradas no Compras.gov.br.</b> Compras publicadas apenas em outros sistemas ainda não aparecem.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <span>Feito por <b>João Pedro Tragino</b>. <a href="https://github.com/jptragino-dev/fairrx">Código no GitHub</a> e <a href="https://github.com/jptragino-dev/fairrx/blob/main/resultados/RELATORIO.md">relatório completo</a>.</span>
+    <span id="atualizado"></span>
+  </footer>
+</div>
+
+<script>
+const brl = (v, casas) => v == null ? "–" : v.toLocaleString("pt-BR", {style: "currency", currency: "BRL",
+  minimumFractionDigits: casas ?? (v < 1 ? 2 : 2), maximumFractionDigits: casas ?? (v < 1 ? 3 : 2)});
+const num = v => v.toLocaleString("pt-BR");
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const titulo = s => esc(s).toLowerCase()
+  .replace(/(^|[\s(/-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase())
+  .replace(/ (De|Da|Do|Dos|Das|E|Para|A) /g, m => m.toLowerCase())
+  .replace(/ - ([A-Z][a-z])$/, (m, uf) => " - " + uf.toUpperCase())
+  .replace(/\b(Ltda|Sa|Me|Epp)\b/g, m => m.toUpperCase());
+
+let D, visiveis = 25;
+
+fetch("dados.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(dados => {
+  D = dados;
+  montarResumo();
+  const sel = document.getElementById("remedio");
+  sel.innerHTML = D.medicamentos.map(m => `<option value="${esc(m.id)}">${esc(m.nome)} (${m.compras} compras)</option>`).join("");
+  sel.addEventListener("change", desenhar);
+  let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(desenhar, 150); });
+  desenhar();
+  const ufs = [...new Set(D.indicios.map(i => i.uf))].sort();
+  document.getElementById("f-uf").insertAdjacentHTML("beforeend", ufs.map(u => `<option>${esc(u)}</option>`).join(""));
+  ["busca", "f-uf", "f-tipo"].forEach(id => document.getElementById(id).addEventListener("input", () => { visiveis = 25; tabela(); }));
+  document.getElementById("mais").addEventListener("click", () => { visiveis += 25; tabela(); });
+  tabela();
+}).catch(() => {
+  document.getElementById("frase").textContent = "Não foi possível carregar os dados. Recarregue a página ou veja o relatório no GitHub.";
+});
+
+function montarResumo() {
+  const r = D.resumo, st = r.por_status;
+  const mi = (r.valor_total_comprado / 1e6).toLocaleString("pt-BR", {maximumFractionDigits: 0});
+  document.getElementById("resumo").innerHTML =
+    `Em ${num(r.itens_analisados)} compras (R$ ${mi} milhões), os órgãos pagaram em geral só <strong>${(r.razao_mediana_preco_teto*100).toLocaleString("pt-BR",{maximumFractionDigits:1})}%</strong> do preço máximo legal. ` +
+    `Mesmo assim, <strong class="r">${num(st.ACIMA_DO_MERCADO || 0)}</strong> compras pagaram 3 vezes ou mais o que outros órgãos pagaram, ` +
+    `<strong class="r">${num(st.ACIMA_DO_TETO || 0)}</strong> passaram do teto e <strong class="a">${num(st.PROVAVEL_ERRO_DE_UNIDADE || 0)}</strong> parecem erros de cadastro.`;
+  const d = new Date(r.gerado_em + "T12:00:00");
+  document.getElementById("atualizado").textContent =
+    `Atualizado em ${d.toLocaleDateString("pt-BR")}, com compras dos últimos ${r.janela_dias || 180} dias.`;
+}
+
+function desenhar() {
+  const m = D.medicamentos.find(x => x.id === document.getElementById("remedio").value);
+  const svg = document.getElementById("grafico");
+  const W = Math.max(300, Math.round(svg.getBoundingClientRect().width) || 960), x0 = 16, x1 = W - 16, y = 70;
+  svg.setAttribute("viewBox", `0 0 ${W} 150`);
+  const precos = [m.p10, m.teto, ...m.indicios.map(i => i.preco)];
+  const lo = Math.min(...precos) * 0.8, hi = Math.max(...precos) * 1.25;
+  const X = v => x0 + (Math.log(v) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)) * (x1 - x0);
+
+  const ticks = [];
+  for (let e = Math.floor(Math.log10(lo)); e <= Math.ceil(Math.log10(hi)); e++)
+    for (const k of (W < 600 ? [1] : [1, 2, 5])) { const v = k * 10 ** e; if (v >= lo && v <= hi) ticks.push(v); }
+
+  const pontos = m.indicios.map((i, n) => {
+    const cor = "#C8102E";
+    const dy = (n % 3 - 1) * 9;
+    return `<circle cx="${X(i.preco).toFixed(1)}" cy="${y + dy}" r="6" fill="${cor}" fill-opacity=".85" stroke="#fff" stroke-width="1.5"><title>${esc(i.orgao)} (${esc(i.uf)}): ${brl(i.preco)} por unidade</title></circle>`;
+  }).join("");
+
+  document.getElementById("grafico").innerHTML = `
+    <line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="#DCE1E8" stroke-width="2"/>
+    <rect x="${X(m.p25)}" y="${y-16}" width="${Math.max(3, X(m.p75)-X(m.p25))}" height="32" rx="6" fill="#C9D6F7"/>
+    <line x1="${X(m.p10)}" x2="${X(m.p90)}" y1="${y}" y2="${y}" stroke="#1F4FD1" stroke-width="2"/>
+    <rect x="${X(m.mediana)-2}" y="${y-22}" width="4" height="44" rx="2" fill="#1F4FD1"/>
+    <text x="${X(m.mediana)}" y="${y-32}" text-anchor="middle" font-size="15" font-weight="600" fill="#1F4FD1">${brl(m.mediana)}</text>
+    <line x1="${X(m.teto)}" x2="${X(m.teto)}" y1="${y-40}" y2="${y+30}" stroke="#172033" stroke-width="3"/>
+    <text x="${X(m.teto)}" y="${y-48}" text-anchor="end" font-size="15" font-weight="600" fill="#172033">máximo legal ${brl(m.teto)}</text>
+    ${pontos}
+    <g class="eixo">${ticks.map(v => `<line x1="${X(v)}" x2="${X(v)}" y1="${y+34}" y2="${y+40}" stroke="#5B6475"/><text x="${X(v)}" y="${y+58}" text-anchor="middle">${brl(v, v < 1 ? 2 : 0)}</text>`).join("")}</g>`;
+
+  const vezes = m.teto / m.mediana;
+  const extra = m.indicios.length
+    ? ` <b class="r">${m.indicios.length}</b> ${m.indicios.length === 1 ? "compra pagou" : "compras pagaram"} 3 vezes ou mais esse valor.`
+    : " Nenhuma compra ficou fora do padrão.";
+  document.getElementById("frase").innerHTML =
+    `Em ${m.compras} compras, o preço mais comum foi <b>${brl(m.mediana)}</b> por unidade. O máximo permitido é <b>${brl(m.teto)}</b>, ${vezes.toLocaleString("pt-BR",{maximumFractionDigits:0})} vezes mais.${extra}`;
+}
+
+function tabela() {
+  const q = document.getElementById("busca").value.trim().toLowerCase();
+  const uf = document.getElementById("f-uf").value, tipo = document.getElementById("f-tipo").value;
+  const f = D.indicios.filter(i => (!uf || i.uf === uf) && (!tipo || i.status === tipo) &&
+    (!q || `${i.orgao} ${i.fornecedor} ${i.item}`.toLowerCase().includes(q)));
+  document.getElementById("linhas").innerHTML = f.slice(0, visiveis).map(i => `
+    <tr>
+      <td>${titulo(i.orgao)}<span class="sub">${esc(i.uf)}, ${new Date(i.data + "T12:00:00").toLocaleDateString("pt-BR")}</span></td>
+      <td>${esc(i.item)}<span class="sub">${titulo(i.fornecedor)}</span></td>
+      <td class="num"><b>${brl(i.preco)}</b></td>
+      <td class="num">${brl(i.mediana)}</td>
+      <td class="num">${num(i.quantidade)}</td>
+      <td class="num">${brl(i.excesso, 0)}</td>
+      <td>${i.status === "ACIMA_DO_TETO"
+        ? '<span class="tipo teto">Acima do máximo legal</span>'
+        : `<span class="tipo mercado">${String(i.vezes).replace(".", ",")}x o mercado</span>`}</td>
+    </tr>`).join("") || `<tr><td colspan="7">Nenhuma compra com esses filtros. Tente outro estado ou limpe a busca.</td></tr>`;
+  document.getElementById("contagem").textContent = `Mostrando ${Math.min(visiveis, f.length)} de ${f.length} compras com indício.`;
+  document.getElementById("mais").hidden = f.length <= visiveis;
+}
+</script>
+</body>
+</html>

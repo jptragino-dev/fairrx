@@ -62,7 +62,7 @@ jobs:
       - name: Publicar resultados no repositório
         run: |
           mkdir -p resultados
-          cp data/output/{RELATORIO.md,resumo.json,indicios.csv,ranking_orgaos.csv,ranking_fornecedores.csv,tetos_cmed.csv} resultados/
+          cp data/output/{RELATORIO.md,resumo.json,dados.json,indicios.csv,ranking_orgaos.csv,ranking_fornecedores.csv,tetos_cmed.csv} resultados/
           git config user.name "fairrx-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add resultados

@@ -44,3 +44,26 @@ def test_painel_abre_sem_erros(tmp_path, cmed_df, compras_df, monkeypatch):
     app = testing.AppTest.from_file("../app/painel.py", default_timeout=60).run()
     assert not app.exception
     assert app.subheader[0].value == "3 itens com indício"  # itens 10, 11 e 13 da fixture
+
+
+def test_dados_do_site(tmp_path, cmed_df, compras_df):
+    raw, out = tmp_path / "raw", tmp_path / "output"
+    raw.mkdir()
+    cmed_df.to_csv(raw / "cmed_pmvg.csv", index=False)
+    compras_df.to_csv(raw / "compras.csv", index=False)
+    pipeline.analisar(raw, out, dias=180)
+    dados = json.loads((out / "dados.json").read_text())
+    assert dados["resumo"]["janela_dias"] == 180
+    assert len(dados["indicios"]) == 3
+    # a fixture tem 9 compras válidas de dipirona 500 mg: menos que o mínimo para entrar na régua
+    assert dados["medicamentos"] == []
+
+
+def test_rotulos_do_site():
+    from fairrx.site import _dose, _rotulo
+
+    assert _dose("500MG") == "500 mg"
+    assert _dose("1000MG") == "1 g"
+    assert _dose("0.025MG") == "25 mcg"
+    assert _dose("2.5MG") == "2,5 mg"
+    assert _rotulo("DIPIRONA", "500MG", "SOLIDO_ORAL") == "Dipirona 500 mg, comprimido/cápsula"
