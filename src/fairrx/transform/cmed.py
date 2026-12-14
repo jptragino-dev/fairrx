@@ -50,7 +50,9 @@ def preparar(cmed: pd.DataFrame) -> pd.DataFrame:
     doses = df["apresentacao"].map(nz.ler_dose)
     df["unidades"] = [nz.unidades_na_embalagem(a, f) for a, f in zip(df["apresentacao"], df["forma"], strict=True)]
     df["volume_ml"] = df["apresentacao"].map(nz.volume_ml)
-    df["dose_unidade"] = [_dose_por_unidade(d, f, v) for d, f, v in zip(doses, df["forma"], df["volume_ml"], strict=True)]
+    df["dose_unidade"] = [
+        _dose_por_unidade(d, f, v) for d, f, v in zip(doses, df["forma"], df["volume_ml"], strict=True)
+    ]
 
     pf = cmed[cols_pf].apply(lambda s: s.map(nz.preco_br)).astype(float).max(axis=1)
     pmvg = cmed[cols_pmvg].apply(lambda s: s.map(nz.preco_br)).astype(float).max(axis=1)

@@ -1,5 +1,6 @@
 name: pipeline
 
+# Roda todo mês, depois da publicação da lista CMED, e publica os resultados em resultados/.
 on:
   workflow_dispatch:
     inputs:
@@ -7,26 +8,64 @@ on:
         description: "Janela de compras em dias"
         default: "180"
   schedule:
-    - cron: "17 9 12 * *" # todo dia 12, depois da publicação mensal da CMED
-  push:
-    branches: [main]
-    paths: [".github/workflows/pipeline.yml"]
+    - cron: "17 9 12 * *" # dia 12 de cada mês, 06:17 em Brasília
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pipeline
+  cancel-in-progress: false
 
 jobs:
   pipeline:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: fairrx
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DIAS: ${{ inputs.dias || '180' }}
+      FAIRRX_DB_URL: postgresql+psycopg://postgres:fairrx@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -e .
-      - name: Extrair dados
-        run: fairrx extrair --dias "${{ inputs.dias || '180' }}"
-      - uses: actions/upload-artifact@v4
+      - run: pip install -e ".[dev]"
+
+      - name: As fontes ainda têm o formato esperado?
+        run: pytest -m integration -v
+
+      - name: Extrair
+        run: fairrx extrair --dias "$DIAS"
+      - name: Analisar
+        run: fairrx analisar --dias "$DIAS"
+      - name: Carregar no PostgreSQL
+        run: |
+          fairrx carregar
+          psql "postgresql://postgres:fairrx@localhost:5432/postgres" -c "select * from fairrx.vw_por_estado limit 10"
+
+      - name: Guardar dados completos (30 dias)
+        uses: actions/upload-artifact@v4
         with:
-          name: dados-brutos
-          path: data/raw
+          name: fairrx-${{ github.run_id }}
+          path: data
           retention-days: 30
+
+      - name: Publicar resultados no repositório
+        run: |
+          mkdir -p resultados
+          cp data/output/{RELATORIO.md,resumo.json,indicios.csv,ranking_orgaos.csv,ranking_fornecedores.csv,tetos_cmed.csv} resultados/
+          git config user.name "fairrx-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add resultados
+          git diff --cached --quiet && echo "Nada mudou" && exit 0
+          git commit -m "dados: atualização mensal ($(date +%Y-%m-%d))"
+          git push

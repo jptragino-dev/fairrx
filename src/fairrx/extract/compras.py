@@ -77,18 +77,24 @@ def resolver_pdms(nomes: list[str], catalogo: dict[str, int]) -> dict[str, int]:
 
 
 def compras_do_pdm(sessao: requests.Session, codigo_pdm: int, inicio: date, fim: date) -> list[dict]:
-    return _paginar(
+    """Itens comprados de um PDM com dataCompra entre `inicio` e `fim`.
+
+    O filtro de data é aplicado aqui, e não na API: nos testes, enviar dataCompraFim fez a API
+    devolver só ~10% dos registros do período (708 em vez de 6.836 para dipirona). Baixar tudo
+    e filtrar localmente é mais lento, mas não perde dados.
+    """
+    registros = _paginar(
         sessao,
         "/modulo-pesquisa-preco/1_consultarMaterial",
         {
             "tipo": "codigoPdm",
             "codigo": codigo_pdm,
             "codigoClasse": CLASSE_MEDICAMENTOS,
-            "dataCompraInicio": inicio.isoformat(),
-            "dataCompraFim": fim.isoformat(),
             "tamanhoPagina": TAMANHO_PAGINA,
         },
     )
+    ini, fi = inicio.isoformat(), fim.isoformat()
+    return [r for r in registros if ini <= (r.get("dataCompra") or "")[:10] <= fi]
 
 
 def extrair(

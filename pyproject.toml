@@ -18,7 +18,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.5"]
+dev = ["pytest>=8", "ruff>=0.5", "streamlit>=1.35"]
 dashboard = ["streamlit>=1.35"]
 
 [project.scripts]
@@ -26,6 +26,9 @@ fairrx = "fairrx.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+fairrx = ["load/*.sql"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

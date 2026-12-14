@@ -15,8 +15,7 @@ from pathlib import Path
 
 import yaml
 
-RAIZ = Path(__file__).resolve().parents[2]
-CONFIG = RAIZ / "config" / "medicamentos.yml"
+CONFIG = Path("config") / "medicamentos.yml"  # relativo à pasta onde o comando roda
 
 
 def _args() -> argparse.Namespace:
@@ -45,7 +44,7 @@ def main() -> None:
     if args.etapa in ("analisar", "tudo"):
         from fairrx import pipeline
 
-        pipeline.analisar(raw, out)
+        pipeline.analisar(raw, out, args.dias)
 
     if args.etapa in ("carregar", "tudo"):
         import os

@@ -64,8 +64,12 @@ def principio_ativo(nome: object) -> str:
 
 
 def eh_associacao(nome: object) -> bool:
-    """Mais de um princípio ativo (ex.: "DIPIRONA + CAFEÍNA", "A;B" na CMED)."""
-    return bool(re.search(r"[+;/]| ASSOCIAD", limpar(nome)))
+    """Mais de um princípio ativo: "DIPIRONA + CAFEÍNA", "A;B" (CMED), "OMEPRAZOL/AMOXICILINA".
+
+    A barra só conta entre palavras longas, para não confundir com unidades como "MG/ML".
+    """
+    texto = limpar(nome)
+    return bool(re.search(r"[+;]|ASSOCIAD|[A-Z]{4,}\s*/\s*[A-Z]{4,}", texto))
 
 
 # ---------------------------------------------------------------------------
@@ -128,14 +132,24 @@ def dose_do_catmat(descricao: object) -> Dose | None:
 # ---------------------------------------------------------------------------
 
 SOLIDO_ORAL = "SOLIDO_ORAL"
+SOLIDO_ORAL_LM = "SOLIDO_ORAL_LIB_MODIFICADA"  # liberação prolongada/controlada: preço diferente do comum
 INJETAVEL = "INJETAVEL"
 
 # Unidade de fornecimento do CATMAT -> grupo de forma
 UNIDADES_COMPRAS = {
     "COMPR": SOLIDO_ORAL, "COMP": SOLIDO_ORAL, "CP": SOLIDO_ORAL, "CAPS": SOLIDO_ORAL, "CAP": SOLIDO_ORAL,
     "DRAG": SOLIDO_ORAL, "DRG": SOLIDO_ORAL,
-    "AM": INJETAVEL, "AMP": INJETAVEL, "FA": INJETAVEL, "FRAMP": INJETAVEL, "SER": INJETAVEL,
+    "AM": INJETAVEL, "AMP": INJETAVEL, "FA": INJETAVEL, "FR-AM": INJETAVEL, "FRAMP": INJETAVEL, "SER": INJETAVEL,
 }
+
+# Formas citadas na descrição do CATMAT que contradizem a unidade de fornecimento.
+# Ex.: "SOLUÇÃO ORAL" comprada em "COMPRIMIDO" é erro de cadastro: não dá para comparar.
+_NAO_SOLIDO = re.compile(
+    r"SOLUCAO|SUSPENSAO|XAROPE|GOTAS|ELIXIR|EMULSAO|INJETAVEL|CREME|POMADA|\bGEL\b|COLIRIO|SPRAY|AEROSSOL"
+)
+_NAO_INJETAVEL = re.compile(r"\bORAL\b|XAROPE|GOTAS|COMPRIMIDO|CAPSULA|CREME|POMADA")
+# Fórmulas manipuladas não têm preço na CMED
+_MANIPULADO = re.compile(r"MANIPULAD")
 
 # Abreviações da CMED logo depois da dose
 _FORMA_CMED = [
@@ -143,14 +157,29 @@ _FORMA_CMED = [
     (re.compile(r"\b(SOL|SUS|EMU|PO|PÓ|PO LIOF)\b.*\bINJ\b"), INJETAVEL),
 ]
 
-# Formas sólidas que não são equivalentes a um comprimido comum
-_EXCLUIR_SOLIDO = re.compile(r"\b(EFEV|MAST|DISP|SUBL|ORODISP|LIB PROL|LIB RETARD|LIB MODIF|LIB CONT|VAG)\b")
+# Formas sólidas que não são equivalentes a um comprimido comum e ficam fora da análise
+_EXCLUIR_SOLIDO = re.compile(
+    r"\b(EFEV|EFERVESCENTE|MAST|MASTIGAVEL|DISP|DISPERSIVEL|SUBL|SUBLINGUAL|ORODISP|VAG|VAGINAL)\b"
+)
+# Liberação modificada: comparada só com outras apresentações de liberação modificada
+_LIB_MODIFICADA_CMED = re.compile(r"\bLIB (PROL|CONT|RETARD|MODIF|ESTEND|REPET|LENTA)")
+_LIB_MODIFICADA_CATMAT = re.compile(
+    r"LIBERACAO (PROLONGADA|CONTROLADA|MODIFICADA|ESTENDIDA|RETARDADA|LENTA|REPETIDA)|\bRETARD\b"
+)
 
 
 def forma_da_compra(sigla_unidade: object, descricao: object = "") -> str | None:
     """Grupo de forma do item comprado, pela unidade de fornecimento."""
     grupo = UNIDADES_COMPRAS.get(limpar(sigla_unidade))
-    if grupo == SOLIDO_ORAL and _EXCLUIR_SOLIDO.search(limpar(descricao)):
+    texto = limpar(descricao)
+    if grupo is None or _MANIPULADO.search(texto):
+        return None
+    if grupo == SOLIDO_ORAL:
+        if _EXCLUIR_SOLIDO.search(texto) or _NAO_SOLIDO.search(texto):
+            return None
+        if _LIB_MODIFICADA_CATMAT.search(texto):
+            return SOLIDO_ORAL_LM
+    if grupo == INJETAVEL and _NAO_INJETAVEL.search(texto):
         return None
     return grupo
 
@@ -159,8 +188,11 @@ def forma_da_apresentacao(apresentacao: object) -> str | None:
     texto = limpar(apresentacao)
     for regex, grupo in _FORMA_CMED:
         if regex.search(texto):
-            if grupo == SOLIDO_ORAL and _EXCLUIR_SOLIDO.search(texto):
-                return None
+            if grupo == SOLIDO_ORAL:
+                if _EXCLUIR_SOLIDO.search(texto):
+                    return None
+                if _LIB_MODIFICADA_CMED.search(texto):
+                    return SOLIDO_ORAL_LM
             return grupo
     return None
 
@@ -184,7 +216,7 @@ def unidades_na_embalagem(apresentacao: object, forma: str | None) -> float | No
     """
     texto = re.sub(r"\(.*?\)", " ", limpar(apresentacao))  # remove "(EMB HOSP)", "(EMB FRAC)" etc.
     texto = re.sub(r"\s+", " ", texto).strip()
-    if forma == SOLIDO_ORAL:
+    if forma in (SOLIDO_ORAL, SOLIDO_ORAL_LM):
         m = _RE_X_FINAL.search(texto)
         if not m or m.group(2):  # "X 100 ML" não é contagem de comprimidos
             return None

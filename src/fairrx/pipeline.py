@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from fairrx import relatorio
 from fairrx.transform import analise, cmed
 
 log = logging.getLogger(__name__)
@@ -17,12 +18,13 @@ COLUNAS_SAIDA = [
     "nomeOrgao", "niFornecedor", "nomeFornecedor", "marca", "nomePdm", "descricaoItem",
     "siglaUnidadeFornecimento", "quantidade", "precoUnitario", "principio", "dose_unidade", "forma",
     "teto_unitario_max", "teto_unitario_mediano", "n_apresentacoes", "ref_produto", "ref_laboratorio",
-    "ref_apresentacao", "razao_teto", "status", "confianca", "sobrepreco_estimado", "mediana_mercado",
-    "n_compras_mercado", "razao_mercado",
+    "ref_apresentacao", "razao_teto", "mediana_mercado", "n_compras_mercado", "razao_mercado", "status", "motivo",
+    "confianca",
+    "sobrepreco_vs_teto", "excesso_vs_mercado",
 ]
 
 
-def analisar(raw: Path, out: Path) -> dict:
+def analisar(raw: Path, out: Path, dias: int | None = None) -> dict:
     lista = pd.read_csv(raw / "cmed_pmvg.csv", dtype=str, keep_default_na=False)
     compras = pd.read_csv(raw / "compras.csv", dtype=str, keep_default_na=False)
     log.info("Análise: %d apresentações CMED, %d itens comprados", len(lista), len(compras))
@@ -36,13 +38,17 @@ def analisar(raw: Path, out: Path) -> dict:
         out / "tetos_cmed.csv", index=False
     )
     resultado[COLUNAS_SAIDA].to_csv(out / "compras_analisadas.csv", index=False)
-    indicios = resultado[resultado["status"].eq(analise.ACIMA_DO_TETO)].sort_values(
-        "sobrepreco_estimado", ascending=False
-    )
+    indicios = resultado[resultado["status"].isin([analise.ACIMA_DO_TETO, analise.ACIMA_DO_MERCADO])]
+    indicios = indicios.sort_values(["status", "excesso_vs_mercado"], ascending=[True, False])
     indicios[COLUNAS_SAIDA].to_csv(out / "indicios.csv", index=False)
+
+    orgaos = analise.ranking(resultado, ["codigoUasg", "nomeUasg", "estado", "municipio", "esfera"])
+    orgaos.to_csv(out / "ranking_orgaos.csv", index=False)
+    analise.ranking(resultado, ["niFornecedor", "nomeFornecedor"]).to_csv(out / "ranking_fornecedores.csv", index=False)
 
     numeros = analise.resumo(resultado)
     numeros["origem_cmed"] = lista["arquivo_origem"].iloc[0] if "arquivo_origem" in lista and len(lista) else None
     (out / "resumo.json").write_text(json.dumps(numeros, ensure_ascii=False, indent=2), encoding="utf-8")
+    (out / "RELATORIO.md").write_text(relatorio.gerar(numeros, indicios, orgaos, dias), encoding="utf-8")
     log.info("Análise: %s", numeros)
     return numeros
