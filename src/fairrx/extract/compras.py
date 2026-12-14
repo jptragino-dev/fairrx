@@ -79,9 +79,10 @@ def resolver_pdms(nomes: list[str], catalogo: dict[str, int]) -> dict[str, int]:
 def compras_do_pdm(sessao: requests.Session, codigo_pdm: int, inicio: date, fim: date) -> list[dict]:
     """Itens comprados de um PDM com dataCompra entre `inicio` e `fim`.
 
-    O filtro de data é aplicado aqui, e não na API: nos testes, enviar dataCompraFim fez a API
-    devolver só ~10% dos registros do período (708 em vez de 6.836 para dipirona). Baixar tudo
-    e filtrar localmente é mais lento, mas não perde dados.
+    O filtro de data é aplicado aqui, e não na API. Nos testes, a API ignorou `dataCompraInicio`
+    quando ele foi enviado sozinho: devolveu os mesmos 6.836 registros de dipirona, com ou sem o
+    filtro. Baixar tudo e filtrar localmente não depende desse comportamento, e o resultado (708
+    itens em 180 dias) bateu com a consulta que usa as duas datas.
     """
     registros = _paginar(
         sessao,

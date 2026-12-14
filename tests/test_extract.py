@@ -55,7 +55,7 @@ def test_paginacao_e_filtro_de_data():
     assert [i["idCompraItem"] for i in itens] == ["1", "3"]  # o de 2025 fica fora
     assert len(sessao.chamadas) == 2
     assert sessao.chamadas[0][1]["codigo"] == 17708
-    assert "dataCompraFim" not in sessao.chamadas[0][1]  # filtro de data da API perde registros
+    assert "dataCompraInicio" not in sessao.chamadas[0][1]  # o filtro de data é local, não da API
 
 
 def test_resolver_pdms_ignora_acento_e_avisa_desconhecidos(caplog):

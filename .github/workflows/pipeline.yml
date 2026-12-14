@@ -68,4 +68,5 @@ jobs:
           git add resultados
           git diff --cached --quiet && echo "Nada mudou" && exit 0
           git commit -m "dados: atualização mensal ($(date +%Y-%m-%d))"
+          git pull --rebase origin main  # o main pode ter avançado durante a execução
           git push
