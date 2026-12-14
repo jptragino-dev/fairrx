@@ -21,5 +21,7 @@
   "orgaos_com_indicio": 124,
   "fornecedores_com_indicio": 84,
   "razao_mediana_preco_teto": 0.0564,
+  "gerado_em": "2026-12-14",
+  "janela_dias": 180,
   "origem_cmed": "lista_pmvg_20261209_150724390.xlsx"
 }
