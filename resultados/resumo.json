@@ -1,0 +1,25 @@
+{
+  "itens_analisados": 10607,
+  "itens_com_referencia_cmed": 6645,
+  "taxa_de_casamento": 0.6265,
+  "por_status": {
+    "DENTRO_DO_TETO": 6205,
+    "SEM_REFERENCIA": 3950,
+    "ACIMA_DO_MERCADO": 268,
+    "PROVAVEL_ERRO_DE_UNIDADE": 174,
+    "ACIMA_DO_TETO": 10
+  },
+  "sem_referencia_por_motivo": {
+    "forma/unidade fora do escopo (ex.: frasco, manipulado)": 2408,
+    "associação de princípios ativos (fora do escopo)": 1018,
+    "dose não identificada": 386,
+    "sem apresentação equivalente na CMED": 138
+  },
+  "valor_total_comprado": 722129137.01,
+  "sobrepreco_vs_teto_total": 37741.86,
+  "excesso_vs_mercado_total": 657853.78,
+  "orgaos_com_indicio": 124,
+  "fornecedores_com_indicio": 84,
+  "razao_mediana_preco_teto": 0.0564,
+  "origem_cmed": "lista_pmvg_20261209_150724390.xlsx"
+}
