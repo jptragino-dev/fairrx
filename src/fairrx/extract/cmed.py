@@ -48,7 +48,9 @@ def ler_planilha(conteudo: bytes) -> pd.DataFrame:
             break
     if cabecalho is None:
         raise RuntimeError(f"Cabeçalho não encontrado na aba {ABA!r}")
-    dados = [linha for linha in linhas if linha and linha[0]]
+    n = len(cabecalho)
+    # algumas linhas vêm sem as últimas células vazias: completamos até o tamanho do cabeçalho
+    dados = [(list(linha) + [None] * n)[:n] for linha in linhas if linha and linha[0]]
     df = pd.DataFrame(dados, columns=cabecalho).astype("string")
     log.info("CMED: %d apresentações lidas", len(df))
     return df
